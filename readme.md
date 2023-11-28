@@ -67,7 +67,7 @@ TsumTsum 破解
 0101020b->0129020b
 
 摸索出來的改法
-![image](https://hackmd.io/_uploads/H1Nfj8Gr6.png)
+![image](screenshot\2023-11-28_02h07_50.png)
 
 `lsl` 表示Logical Shift Left, 平移補0, 相當於乘2
 `lsl #1` 平移1位, 等價倍數x2^1=2
@@ -88,7 +88,7 @@ https://henrybear327.gitbooks.io/gitbook_tutorial/content/Assembly/ARM-Instructi
 01050011 -> 01051011
 
 摸索出來的改法
-![image](https://hackmd.io/_uploads/r19bkPzHa.png)
+![image](screenshot\2023-11-28_02h24_54.png)
 01050011 => w1=w8+1
 01850011 => w1=w8+0x21
 相差0x20=32倍
@@ -175,7 +175,8 @@ com.googleusercontent.apps.4586549225-g1e3esf4geaagv7anjjefdptnlb41dug://
 分析到這邊試了都沒用, 登入還是照跳App, 不知道是iOS機制更新, 還是Line出陰招, 又或是同一開發者所以有權限?
 
 於是, 我再次回到手機上找突破口
-![IMG_0050](https://hackmd.io/_uploads/HyYR13mH6.png)
+
+![IMG_0050](screenshot\IMG_0050.png =621x700)
 我發現在手機未安裝Line的情況下, 初始進遊戲登入選擇Line登入時會載入瀏覽器核心, 用網頁授權登入
 並且找到一個切入點取得對應網址
 https://access.line.me/dialog/oauth/login?otpId=12345678&country=TW&lang=zh-Hant-TW&mcc=0&channelId=1398386324
@@ -184,12 +185,13 @@ https://access.line.me/dialog/oauth/login?otpId=12345678&country=TW&lang=zh-Hant
 
 此段分析讓我想回到ipa包內的`TsumTsum.app/payload/TsumTsum`搜尋, 關鍵字:`access.line.me`
 
-![2023-11-29_02h35_55](https://hackmd.io/_uploads/rkRtm2mr6.png)
+![2023-11-29_02h35_55](screenshot\2023-11-29_02h35_55.png)
 果然!在裡面發現了跳轉的網頁網址, 雖然是rc階段用的, 但差不多了
 在上下文也發現到關鍵字`lineauth://authorize`
 附近也還有beta用的網頁登入網址
 把lineauth隨便換掉, 結束這回合
-![2023-11-29_02h45_01](https://hackmd.io/_uploads/S1WIBh7Ba.png)
+
+![2023-11-29_02h45_01](screenshot\2023-11-29_02h45_01.png)
 
 最後測試過, LSApplicationQueriesSchemes不用改動
 搜`lineauth://`, 取代為`lineautn://`即可
