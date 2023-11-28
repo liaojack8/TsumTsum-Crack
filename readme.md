@@ -1,4 +1,4 @@
-# TsumTsum 破解
+# TsumTsum/ツムツム 破解
 
 主要是記錄怎麼改Tsum改金幣與Tsum經驗值
 
@@ -16,7 +16,7 @@
 * 使用Frida脫殼, https://github.com/AloneMonkey/frida-ios-dump
 * 1. 改dump.py的SSH連線內容, 一般只改IP
 * 1.1 手機一定要接上USB線
-* 2. 脫殼拿ipa`python3 dump.py TsumTsum -o TsumTsum.ipa`
+* 2. 脫殼拿ipa`python3 dump.py com.linecorp.LGTMTMG -o TsumTsum.ipa`或日版`python3 dump.py com.linecorp.LGTMTM -o ツムツム.ipa`
 
 拿出dumped ipa後, 取得TsumTsum.app/payload/TsumTsum
 
