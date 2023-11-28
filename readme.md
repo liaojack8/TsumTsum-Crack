@@ -176,7 +176,8 @@ com.googleusercontent.apps.4586549225-g1e3esf4geaagv7anjjefdptnlb41dug://
 
 於是, 我再次回到手機上找突破口
 
-![IMG_0050](screenshot/IMG_0050.png =621x700)
+<!-- ![IMG_0050](screenshot/IMG_0050.png) -->
+<img src="screenshot/IMG_0050.png" width = "40%" height = "40%">
 我發現在手機未安裝Line的情況下, 初始進遊戲登入選擇Line登入時會載入瀏覽器核心, 用網頁授權登入
 並且找到一個切入點取得對應網址
 https://access.line.me/dialog/oauth/login?otpId=12345678&country=TW&lang=zh-Hant-TW&mcc=0&channelId=1398386324
