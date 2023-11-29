@@ -1,3 +1,6 @@
+DTPlatformVersion
+DTSDKName
+
 	<key>UISupportedDevices</key>
 	<array>
 		<string>iPhone1,1</string>

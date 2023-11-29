@@ -43,17 +43,23 @@
 尋找點為01 **01** 02 0B, 修改點為粗體的第二個01
 
 256倍
+
 0101020b->0121020b
 
 1024倍
+
 0101020b->0129020b
 
 摸索出來的改法
+
 ![image](screenshot/2023-11-28_02h07_50.png)
 
 `lsl` 表示Logical Shift Left, 平移補0, 相當於乘2
+
 `lsl #1` 平移1位, 等價倍數x2^1=2
+
 `lsl #10` 平移10位, 等價倍數x2^10=1024
+
 https://henrybear327.gitbooks.io/gitbook_tutorial/content/Assembly/ARM-Instruction/LSL-LSR/index.html
 
 
@@ -63,10 +69,15 @@ https://henrybear327.gitbooks.io/gitbook_tutorial/content/Assembly/ARM-Instructi
 縮小範圍, 更詳細的尋找點([來源](https://apk.tw/blog-2062833-31171.html)) 2801084a 01050011
 
 32倍
+
 01050011 -> 01850011
+
 128倍
+
 01050011 -> 01050211
+
 1024倍
+
 01050011 -> 01051011
 
 摸索出來的改法
@@ -78,9 +89,13 @@ https://henrybear327.gitbooks.io/gitbook_tutorial/content/Assembly/ARM-Instructi
 摸索出來的找法
 
 TE位址通常在C之前
+
 `01050011`若多組, 嘗試找`2801084A 01050011`
+
 若還是多組, 依TE和C的位址判定, 通常不會太遠
+
 以`1.42.1`與`1.65.0`兩版交叉比對
+
 `0AXXXX52 08696AB8 2801084A 01050011`歸納出的搜查點
 
 ### 玩家經驗值
@@ -90,6 +105,7 @@ TE位址通常在C之前
 01 01 17 0B -> 01 01 00 0B
 
 似乎是8192倍
+
 0101170B -> 01094011
 
 
@@ -152,6 +168,7 @@ com.googleusercontent.apps.4586549225-g1e3esf4geaagv7anjjefdptnlb41dug://
 ```
 
 進行比對後, 確認TsumTsum進行帳號綁定時, 跳轉Line使用的是URL scheme`lineauth://`
+
 因此對`TsumTsum的Info.plist`下`LSApplicationQueriesSchemes`進行修改, 刪掉該項註冊值
 
 分析到這邊試了都沒用, 登入還是照跳App, 不知道是iOS機制更新, 還是Line出陰招, 又或是同一開發者所以有權限?
@@ -161,37 +178,95 @@ com.googleusercontent.apps.4586549225-g1e3esf4geaagv7anjjefdptnlb41dug://
 <!-- ![IMG_0050](screenshot/IMG_0050.png) -->
 <img src="screenshot/IMG_0050.png" width = "40%" height = "40%">
 我發現在手機未安裝Line的情況下, 初始進遊戲登入選擇Line登入時會載入瀏覽器核心, 用網頁授權登入
+
 並且找到一個切入點取得對應網址
+
 https://access.line.me/dialog/oauth/login?otpId=12345678&country=TW&lang=zh-Hant-TW&mcc=0&channelId=1398386324
+
 其中`channelId=1398386324`為Line內部對於Tsum Tsum的編號
+
 實際上可用手機訪問http://u.line.me/ch/1398386324, 可跳轉TsumTsum的App Store頁面
 
 此段分析讓我想回到ipa包內的`TsumTsum.app/payload/TsumTsum`搜尋, 關鍵字:`access.line.me`
 
 ![2023-11-29_02h35_55](screenshot/2023-11-29_02h35_55.png)
-果然!在裡面發現了跳轉的網頁網址, 雖然是rc階段用的, 但差不多了
+果然在裡面發現了跳轉的網頁網址, 雖然是rc階段用的, 但差不多了
+
 在上下文也發現到關鍵字`lineauth://authorize`
+
 附近也還有beta用的網頁登入網址
+
 把lineauth隨便換掉, 結束這回合
 
 ![2023-11-29_02h45_01](screenshot/2023-11-29_02h45_01.png)
 
 最後測試過, LSApplicationQueriesSchemes不用改動
+
 搜`lineauth://`, 取代為`lineautn://`即可
 
 其實找出跳轉Line使用的是URL scheme`lineauth://`後
+
 就可以到`TsumTsum.app/payload/TsumTsum`搜尋了, 也能直接打完收工
+
 算是有走了一點彎路
 
+## 第五步:通過過越獄檢測 未完成
+
+### 路徑檢測抹除
+"Check if a device is jailbroken"
+![](screenshot/2023-11-29_12h30_12.png)
+
+### Mach-O cryptid 修改
+回到Mac上用otool
+`otool -arch arm64 TsumTsum -l | grep -C5 LC_ENCYPTION`
+
+![](screenshot/截圖%202023-11-29%20中午12.42.18.png)
+
+我們獲取到了
+```
+cryptoff    2588672 #是MachO文件已加密数据段的偏移量，而偏移量前面的都是未加密的数据段。
+cryptsize   4096    #是MachO文件中已加密的真实数据段大小
+cryptid     0       #一般已加密是用1表示，未加密用0表示
+```
+確定了cryptid為0, 會被檢測到IPA受竄改, 最重要的是`cryptoff`與`cryptsize`這兩個值
+我們將利用他把cryptid改回1
+
+這邊用到[MachOView](https://github.com/fangshufeng/MachOView)
+
+![](screenshot\截圖%202023-11-29%20下午1.13.24.png)
+單純紀錄一下回寫後的差異
+![](screenshot\2023-11-29_13h20_12.png)
+
+```
+dump出来的数据是没有Mach-O头部信息的，需要修复才能使用。这里采用最快捷的办法，将dump出来的数据重新写回到砸壳前的文件从而替换加密的数据。
+```
+所以我們需要原版的IPA與Dumpd IPA, 聯合把Mach-O Header的資訊回寫
+檔案大小一致
+![Alt text](screenshot/image.png)
+這邊我們用上了[DD for Win](http://www.chrysocome.net/downloads/dd-0.5.zip)
+
+`dd if=./TsumTsum of=./TsumTsumStock bs=1 seek=4096 conv=notrunc`
 
 ## 參考資料
 https://9ketsuki.info/line-disny-tsumtsum-cheat/
+
 http://webgetmoney.blog.jp/archives/35575068.html
+
 https://www.jianshu.com/p/b9301d02a125
+
 https://armconverter.com/?disasm
+
 https://armconverter.com/?code
+
 https://www.jianshu.com/p/37a71cc24055
+
 https://developers.line.biz/en/docs/line-login-sdks/ios-sdk/swift/setting-up-project
+
+https://zgao.top/ios%E9%80%86%E5%90%91%E4%BA%94-lldb%E6%89%8B%E5%8A%A8%E7%A0%B8%E5%A3%B3%E5%B9%B6%E4%BF%AE%E5%A4%8Dmach-o/
+
+http://www.chrysocome.net/downloads/dd-0.5.zip
+
+https://github.com/fangshufeng/MachOView
 
 ## 金幣修改倍率速查表
 
