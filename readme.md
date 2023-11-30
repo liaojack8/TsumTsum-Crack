@@ -9,16 +9,37 @@
 ---
 
 ## 第一步:IPA脫殼 (首要之務)
-* 手機越獄
+
+首先, 手機越獄是必須
+
+### Frida脫殼法
+
 * 軟體源: `https://build.frida.re`
 * 安裝Frida
 * 確認SSH連線(root)
 * 使用Frida脫殼, https://github.com/AloneMonkey/frida-ios-dump
 * 1. 改dump.py的SSH連線內容, 一般只改IP
-* 1.1 手機一定要接上USB線
+* 1. 1 手機一定要接上USB線
 * 2. 脫殼拿ipa`python3 dump.py com.linecorp.LGTMTMG -o TsumTsum.ipa`或日版`python3 dump.py com.linecorp.LGTMTM -o ツムツム.ipa`
 
-拿出dumped ipa後, 取得TsumTsum.app/payload/TsumTsum
+### 用bfdecryptor脫殼
+
+裝好bfdecryptor後, 到設定把開關打開, 就會自動脫殼
+
+Dumped IPA路徑在應用程式的資料夾下, 同時裝有Filza的情況下會比較好操作, 可以直接LanDrop出來
+
+![](screenshot/IMG_0065Merge.jpg)
+
+### 使用DumpBinaryFiles脫殼
+
+裝好插件之後直接就能透過選單進行Dump
+
+<!-- ![](screenshot/IMG_0064.png) -->
+<img src="screenshot/IMG_0064.png" width = "40%" height = "40%">
+
+不過他只Dump二進制文件出來, 並非整個IPA
+
+拿出dumped ipa後, 取得`TsumTsum.app/payload/TsumTsum`, 這是主要的修改目標
 
 ## 第二步:數值修改
 
@@ -44,11 +65,11 @@
 
 256倍
 
-0101020b->0121020b
+0101020B->0121020B
 
 1024倍
 
-0101020b->0129020b
+0101020B->0129020B
 
 摸索出來的改法
 
@@ -65,8 +86,11 @@ https://henrybear327.gitbooks.io/gitbook_tutorial/content/Assembly/ARM-Instructi
 
 ### Tsum經驗值
 
-尋找點為0105 00 11 -> 01 6A 98 52
-縮小範圍, 更詳細的尋找點([來源](https://apk.tw/blog-2062833-31171.html)) 2801084a 01050011
+尋找點為01 **05** 00 11, 修改點為粗體的05
+
+網傳修改01 6A 98 52, 待實測
+
+縮小範圍, 更詳細的尋找點([來源](https://apk.tw/blog-2062833-31171.html)) 2801084A 01050011
 
 32倍
 
@@ -81,9 +105,13 @@ https://henrybear327.gitbooks.io/gitbook_tutorial/content/Assembly/ARM-Instructi
 01050011 -> 01051011
 
 摸索出來的改法
+
 ![image](screenshot/2023-11-28_02h24_54.png)
+
 01050011 => w1=w8+1
+
 01850011 => w1=w8+0x21
+
 相差0x20=32倍
 
 摸索出來的找法
@@ -113,6 +141,14 @@ TE位址通常在C之前
 
 請見[Fix_Info.plist](./Fix_Info.plist)
 
+修改相容機型, 修改iOS版本要求
+
+改相容機型則在`UISupportedDevices`
+
+改版本要求關鍵Key值有3個
+
+`MinimumOSVersion`, `DTPlatformVersion`, `DTSDKName`
+
 ## 第四步:去除登入跳轉Line App
 
 根據`LINE.ipa`抽出的[Info.plist](./LINE.app-Info.plist)
@@ -125,8 +161,7 @@ line-lmtg://
 lineauth2://
 com.googleusercontent.apps.4586549225-g1e3esf4geaagv7anjjefdptnlb41dug://
 ```
-由於iOS9之後為了隱私權的更新, 某應用要調用LINE的URL scheme, 也需要在Info.plist中的
-`LSApplicationQueriesSchemes`下面進行宣告註冊
+由於iOS9之後為了隱私權的更新, 某應用要調用LINE的URL scheme, 也需要在Info.plist中的`LSApplicationQueriesSchemes`下面進行宣告註冊
 
 ```
 苹果为什么要这么做？
@@ -167,7 +202,7 @@ com.googleusercontent.apps.4586549225-g1e3esf4geaagv7anjjefdptnlb41dug://
 </array>
 ```
 
-進行比對後, 確認TsumTsum進行帳號綁定時, 跳轉Line使用的是URL scheme`lineauth://`
+進行比對後, 推測TsumTsum進行帳號綁定時, 跳轉Line使用的是URL scheme`lineauth://`
 
 因此對`TsumTsum的Info.plist`下`LSApplicationQueriesSchemes`進行修改, 刪掉該項註冊值
 
@@ -187,16 +222,16 @@ https://access.line.me/dialog/oauth/login?otpId=12345678&country=TW&lang=zh-Hant
 
 實際上可用手機訪問http://u.line.me/ch/1398386324, 可跳轉TsumTsum的App Store頁面
 
-此段分析讓我想回到ipa包內的`TsumTsum.app/payload/TsumTsum`搜尋, 關鍵字:`access.line.me`
+此段分析讓我想回到二進制文件搜尋, 關鍵字:`access.line.me`
 
 ![2023-11-29_02h35_55](screenshot/2023-11-29_02h35_55.png)
 果然在裡面發現了跳轉的網頁網址, 雖然是rc階段用的, 但差不多了
 
-在上下文也發現到關鍵字`lineauth://authorize`
+在上下文也發現到關鍵字串`lineauth://authorize`, 說也奇怪, Info.plist已經進行修改, 他怎麼還有權限未詢問就跳轉呢
 
 附近也還有beta用的網頁登入網址
 
-把lineauth隨便換掉, 結束這回合
+總之, 把lineauth隨便換掉, 結束這回合
 
 ![2023-11-29_02h45_01](screenshot/2023-11-29_02h45_01.png)
 

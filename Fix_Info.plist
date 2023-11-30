@@ -1,10 +1,11 @@
+MinimumOSVersion
 DTPlatformVersion
 DTSDKName
 
 	<key>UISupportedDevices</key>
 	<array>
 		<string>iPhone1,1</string>
-	    	<string>iPhone1,2</string>
+	    <string>iPhone1,2</string>
 		<string>iPhone2,1</string>
 		<string>iPhone3,1</string>
 		<string>iPhone3,2</string>
